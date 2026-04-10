@@ -1,23 +1,19 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { Plus, ChevronRight } from 'lucide-react';
-import { cn, categoryIcon, levelColor } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import MuscleTag from './MuscleTag';
 import type { Exercise } from '@/types';
 
 interface ExerciseCardProps {
-  exercise: Exercise;
-  onAdd?: (exercise: Exercise) => void;
-  compact?: boolean;
+  exercise:  Exercise;
+  onAdd?:    (exercise: Exercise) => void;
+  compact?:  boolean;
   selected?: boolean;
 }
 
 export default function ExerciseCard({ exercise, onAdd, compact = false, selected = false }: ExerciseCardProps) {
-  const thumb = exercise.images[0];
-  const lvlColor = levelColor(exercise.level);
-
   return (
     <div
       className={cn(
@@ -25,51 +21,54 @@ export default function ExerciseCard({ exercise, onAdd, compact = false, selecte
         selected && 'pixel-card-active border-pixel-cyan',
       )}
     >
-      {/* Thumbnail */}
-      {!compact && thumb && (
-        <div className="relative h-40 bg-pixel-dark border-b-2 border-pixel-border overflow-hidden">
-          <Image
-            src={thumb}
-            alt={exercise.name}
-            fill
-            className="object-cover object-top opacity-80 group-hover:opacity-100 transition-opacity duration-200"
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            unoptimized
-          />
-          {/* Level badge overlay */}
-          <div className="absolute top-2 right-2">
-            <span className={cn(
-              'text-[9px] font-pixel px-1.5 py-0.5 border',
-              lvlColor === 'pixel-green'  && 'border-pixel-green  text-pixel-green  bg-pixel-black/80',
-              lvlColor === 'pixel-yellow' && 'border-pixel-yellow text-pixel-yellow bg-pixel-black/80',
-              lvlColor === 'pixel-red'    && 'border-pixel-red    text-pixel-red    bg-pixel-black/80',
-            )}>
-              {exercise.level}
+      {/* GIF thumbnail */}
+      {!compact && (
+        <div className="relative h-44 bg-pixel-dark border-b-2 border-pixel-border overflow-hidden flex items-center justify-center">
+          {exercise.gifUrl ? (
+            /* Using <img> for GIF animation — Next/Image strips animation */
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={exercise.gifUrl}
+              alt={exercise.name}
+              className="h-full w-full object-cover object-center opacity-80 group-hover:opacity-100 transition-opacity duration-200"
+              loading="lazy"
+            />
+          ) : (
+            <div className="text-pixel-muted text-4xl">💪</div>
+          )}
+
+          {/* Body-part badge */}
+          <div className="absolute top-2 left-2">
+            <span className="text-[9px] font-pixel border border-pixel-cyan/60 text-pixel-cyan bg-pixel-black/80 px-1.5 py-0.5 capitalize">
+              {exercise.bodyPart}
             </span>
           </div>
-          {/* Category icon */}
-          <div className="absolute top-2 left-2 text-lg leading-none">
-            {categoryIcon(exercise.category)}
+
+          {/* Equipment badge */}
+          {exercise.equipment && exercise.equipment !== 'body weight' && (
+            <div className="absolute top-2 right-2">
+              <span className="text-[9px] font-mono border border-pixel-border text-pixel-gray bg-pixel-black/80 px-1.5 py-0.5 capitalize">
+                {exercise.equipment}
+              </span>
+            </div>
+          )}
+
+          {/* Animated indicator */}
+          <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <span className="text-[9px] font-pixel text-pixel-green bg-pixel-black/80 px-1 py-0.5 border border-pixel-green/40">
+              GIF
+            </span>
           </div>
         </div>
       )}
 
       <div className="p-3 flex flex-col gap-2 flex-1">
         {/* Name */}
-        <h3 className="font-mono font-bold text-sm text-pixel-white leading-snug group-hover:text-pixel-green transition-colors duration-150 line-clamp-2">
+        <h3 className="font-mono font-bold text-sm text-pixel-white leading-snug group-hover:text-pixel-green transition-colors duration-150 line-clamp-2 capitalize">
           {exercise.name}
         </h3>
 
-        {/* Equipment + category */}
-        <div className="flex items-center gap-2 text-xs text-pixel-gray font-mono">
-          {exercise.equipment && (
-            <span className="uppercase tracking-wider">{exercise.equipment}</span>
-          )}
-          {exercise.equipment && <span className="text-pixel-border">·</span>}
-          <span className="uppercase tracking-wider">{exercise.category}</span>
-        </div>
-
-        {/* Primary muscles */}
+        {/* Primary + secondary muscles */}
         <div className="flex flex-wrap gap-1 mt-auto">
           {exercise.primaryMuscles.slice(0, 2).map((m) => (
             <MuscleTag key={m} muscle={m} primary />
@@ -92,10 +91,7 @@ export default function ExerciseCard({ exercise, onAdd, compact = false, selecte
           {onAdd && (
             <button
               onClick={(e) => { e.preventDefault(); onAdd(exercise); }}
-              className={cn(
-                'btn-sm flex items-center gap-1',
-                selected ? 'btn-cyan' : 'btn-green',
-              )}
+              className={cn('btn-sm flex items-center gap-1', selected ? 'btn-cyan' : 'btn-green')}
               title={selected ? 'Added' : 'Add to workout'}
             >
               <Plus className="w-3 h-3" />

@@ -1,34 +1,50 @@
-import type { Exercise, RawExercise } from '@/types';
+import type { Exercise, RawExerciseDB } from '@/types';
 
-const YUHONAS_JSON_URL =
-  'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json';
+/**
+ * ExerciseDB – free, no API key, 1300+ exercises with animated GIFs.
+ * Source: https://exercisedb-api.vercel.app  (open-source, MIT)
+ * GIFs:   https://v2.exercisedb.io/image/<id>.gif
+ */
+const EXERCISEDB_URL =
+  'https://exercisedb-api.vercel.app/api/v2/exercises?limit=1300&offset=0';
 
-export const YUHONAS_IMAGE_BASE =
-  'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises';
-
-/** In-process cache so we only fetch once per server lifetime */
+/** In-process cache – fetched once per server lifetime */
 let _cache: Exercise[] | null = null;
 
-function normalise(raw: RawExercise): Exercise {
+function normalise(raw: RawExerciseDB): Exercise {
   return {
-    ...raw,
-    images: raw.images.map((img) => `${YUHONAS_IMAGE_BASE}/${img}`),
+    id:               raw.exerciseId,
+    name:             raw.name,
+    gifUrl:           raw.gifUrl,
+    bodyPart:         raw.bodyPart,
+    primaryMuscles:   [raw.target],
+    secondaryMuscles: raw.secondaryMuscles,
+    instructions:     raw.instructions,
+    equipment:        raw.equipment,
+    aliases:          [],
+    category:         raw.bodyPart,
+    level:            'intermediate',
+    images:           [raw.gifUrl],
+    force:            null,
+    mechanic:         null,
   };
 }
 
 export async function getAllExercises(): Promise<Exercise[]> {
   if (_cache) return _cache;
 
-  const res = await fetch(YUHONAS_JSON_URL, {
-    // Next.js will revalidate this at most once per day
-    next: { revalidate: 86_400 },
+  const res = await fetch(EXERCISEDB_URL, {
+    next: { revalidate: 86_400 }, // Next.js 24-h cache
+    headers: { 'Accept': 'application/json' },
   });
 
   if (!res.ok) {
-    throw new Error(`Failed to fetch exercise data: ${res.statusText}`);
+    throw new Error(`ExerciseDB fetch failed: ${res.status} ${res.statusText}`);
   }
 
-  const raw: RawExercise[] = await res.json();
+  const json = await res.json();
+  // API returns { success, data: [...] } or plain array depending on version
+  const raw: RawExerciseDB[] = Array.isArray(json) ? json : (json.data ?? []);
   _cache = raw.map(normalise);
   return _cache;
 }
@@ -39,13 +55,13 @@ export async function getExerciseById(id: string): Promise<Exercise | null> {
 }
 
 export async function searchExercises(params: {
-  search?: string;
-  muscle?: string;
+  search?:    string;
+  muscle?:    string;
   equipment?: string;
-  category?: string;
-  level?: string;
-  page?: number;
-  limit?: number;
+  category?:  string;
+  level?:     string;
+  page?:      number;
+  limit?:     number;
 }): Promise<{ exercises: Exercise[]; total: number; pages: number }> {
   let exercises = await getAllExercises();
 
@@ -55,7 +71,9 @@ export async function searchExercises(params: {
       (e) =>
         e.name.toLowerCase().includes(q) ||
         e.primaryMuscles.some((m) => m.toLowerCase().includes(q)) ||
-        e.aliases.some((a) => a.toLowerCase().includes(q)),
+        e.secondaryMuscles.some((m) => m.toLowerCase().includes(q)) ||
+        e.bodyPart.toLowerCase().includes(q) ||
+        e.equipment.toLowerCase().includes(q),
     );
   }
 
@@ -64,62 +82,55 @@ export async function searchExercises(params: {
     exercises = exercises.filter(
       (e) =>
         e.primaryMuscles.some((pm) => pm.toLowerCase() === m) ||
-        e.secondaryMuscles.some((sm) => sm.toLowerCase() === m),
+        e.secondaryMuscles.some((sm) => sm.toLowerCase() === m) ||
+        e.bodyPart.toLowerCase() === m,
     );
   }
 
   if (params.equipment) {
     exercises = exercises.filter(
-      (e) => e.equipment?.toLowerCase() === params.equipment!.toLowerCase(),
+      (e) => e.equipment.toLowerCase() === params.equipment!.toLowerCase(),
     );
   }
 
   if (params.category) {
     exercises = exercises.filter(
-      (e) => e.category.toLowerCase() === params.category!.toLowerCase(),
+      (e) => e.bodyPart.toLowerCase() === params.category!.toLowerCase(),
     );
   }
 
-  if (params.level) {
-    exercises = exercises.filter(
-      (e) => e.level.toLowerCase() === params.level!.toLowerCase(),
-    );
-  }
-
-  const total = exercises.length;
-  const limit = params.limit ?? 24;
-  const page  = params.page  ?? 1;
-  const pages = Math.ceil(total / limit);
-  const start = (page - 1) * limit;
+  const total  = exercises.length;
+  const limit  = params.limit ?? 24;
+  const page   = params.page  ?? 1;
+  const pages  = Math.ceil(total / limit);
+  const start  = (page - 1) * limit;
 
   return { exercises: exercises.slice(start, start + limit), total, pages };
 }
 
 export async function getFilterOptions(): Promise<{
-  muscles: string[];
-  equipment: string[];
+  muscles:    string[];
+  equipment:  string[];
   categories: string[];
-  levels: string[];
+  levels:     string[];
 }> {
   const all = await getAllExercises();
 
   const muscleSet    = new Set<string>();
   const equipmentSet = new Set<string>();
   const categorySet  = new Set<string>();
-  const levelSet     = new Set<string>();
 
   for (const e of all) {
     e.primaryMuscles.forEach((m) => muscleSet.add(m));
     e.secondaryMuscles.forEach((m) => muscleSet.add(m));
-    if (e.equipment) equipmentSet.add(e.equipment);
-    categorySet.add(e.category);
-    levelSet.add(e.level);
+    equipmentSet.add(e.equipment);
+    categorySet.add(e.bodyPart);
   }
 
   return {
     muscles:    [...muscleSet].sort(),
     equipment:  [...equipmentSet].sort(),
     categories: [...categorySet].sort(),
-    levels:     ['beginner', 'intermediate', 'expert'],
+    levels:     [],          // ExerciseDB has no difficulty levels
   };
 }

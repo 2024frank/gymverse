@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   ArrowLeft, Plus, Search, X, GripVertical, Save,
   Loader2, ChevronUp, ChevronDown,
@@ -141,9 +140,10 @@ export default function EditWorkoutPage({ params }: { params: { id: string } }) 
                 <button key={ex.id} onClick={() => addExercise(ex)} disabled={already}
                   className={`w-full flex items-center gap-3 p-3 text-left border-b border-pixel-border last:border-b-0 transition-colors
                     ${already ? 'opacity-40 cursor-default' : 'hover:bg-pixel-green/5'}`}>
-                  {ex.images[0] && (
-                    <div className="relative w-8 h-8 shrink-0 overflow-hidden">
-                      <Image src={ex.images[0]} alt="" fill className="object-cover object-top" unoptimized />
+                  {ex.gifUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <div className="w-8 h-8 shrink-0 overflow-hidden bg-pixel-dark border border-pixel-border">
+                      <img src={ex.gifUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
                     </div>
                   )}
                   <span className="flex-1 font-mono text-sm text-pixel-white truncate">{ex.name}</span>

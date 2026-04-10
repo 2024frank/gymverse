@@ -1,20 +1,27 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Library, Loader2 } from 'lucide-react';
+import { Library, Loader2, Zap } from 'lucide-react';
 import ExerciseCard from '@/components/exercises/ExerciseCard';
 import ExerciseSearch from '@/components/exercises/ExerciseSearch';
 import type { Exercise } from '@/types';
 
-interface FilterOptions { muscles: string[]; equipment: string[]; categories: string[]; levels: string[]; }
-interface SearchResult  { exercises: Exercise[]; total: number; pages: number; }
+interface FilterOptions {
+  muscles:    string[];
+  equipment:  string[];
+  categories: string[];
+}
+interface SearchResult {
+  exercises: Exercise[];
+  total:     number;
+  pages:     number;
+}
 
 export default function ExercisesPage() {
   const [search,    setSearch]    = useState('');
   const [muscle,    setMuscle]    = useState('');
   const [equipment, setEquipment] = useState('');
   const [category,  setCategory]  = useState('');
-  const [level,     setLevel]     = useState('');
   const [page,      setPage]      = useState(1);
 
   const [result,  setResult]  = useState<SearchResult | null>(null);
@@ -31,44 +38,44 @@ export default function ExercisesPage() {
       .catch(console.error);
   }, []);
 
-  const fetchExercises = useCallback(async (params: {
-    search: string; muscle: string; equipment: string;
-    category: string; level: string; page: number;
-  }) => {
-    setLoading(true);
-    const sp = new URLSearchParams();
-    if (params.search)    sp.set('search',    params.search);
-    if (params.muscle)    sp.set('muscle',    params.muscle);
-    if (params.equipment) sp.set('equipment', params.equipment);
-    if (params.category)  sp.set('category',  params.category);
-    if (params.level)     sp.set('level',     params.level);
-    sp.set('page',  String(params.page));
-    sp.set('limit', '24');
+  const fetchExercises = useCallback(
+    async (params: { search: string; muscle: string; equipment: string; category: string; page: number }) => {
+      setLoading(true);
+      const sp = new URLSearchParams();
+      if (params.search)    sp.set('search',    params.search);
+      if (params.muscle)    sp.set('muscle',    params.muscle);
+      if (params.equipment) sp.set('equipment', params.equipment);
+      if (params.category)  sp.set('category',  params.category);
+      sp.set('page',  String(params.page));
+      sp.set('limit', '24');
 
-    try {
-      const res = await fetch(`/api/exercises?${sp.toString()}`);
-      const data = await res.json();
-      setResult(data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      try {
+        const res  = await fetch(`/api/exercises?${sp.toString()}`);
+        const data = await res.json();
+        setResult(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
-  // Debounced search
+  // Debounced re-fetch on filter changes
   useEffect(() => {
     clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       setPage(1);
-      fetchExercises({ search, muscle, equipment, category, level, page: 1 });
+      fetchExercises({ search, muscle, equipment, category, page: 1 });
     }, 300);
     return () => clearTimeout(debounceRef.current);
-  }, [search, muscle, equipment, category, level, fetchExercises]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, muscle, equipment, category]);
 
-  // Page changes
+  // Re-fetch on page change only
   useEffect(() => {
-    fetchExercises({ search, muscle, equipment, category, level, page });
+    fetchExercises({ search, muscle, equipment, category, page });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
@@ -79,43 +86,55 @@ export default function ExercisesPage() {
         <Library className="w-5 h-5 text-pixel-cyan" />
         <h1 className="font-pixel text-sm text-pixel-white tracking-widest">Exercise Library</h1>
         <div className="section-header-line" />
-        <span className="text-xs text-pixel-gray font-mono">Powered by Yuhonas Free Exercise DB</span>
+        <span className="flex items-center gap-1.5 text-xs text-pixel-gray font-mono shrink-0">
+          <Zap className="w-3 h-3 text-pixel-green" />
+          1300+ exercises with GIFs
+        </span>
       </div>
 
       {/* Search + Filters */}
       <ExerciseSearch
-        search={search}       onSearch={(v) => setSearch(v)}
-        muscle={muscle}       onMuscle={(v) => setMuscle(v)}
-        equipment={equipment} onEquipment={(v) => setEquipment(v)}
-        category={category}   onCategory={(v) => setCategory(v)}
-        level={level}         onLevel={(v) => setLevel(v)}
+        search={search}       onSearch={setSearch}
+        muscle={muscle}       onMuscle={setMuscle}
+        equipment={equipment} onEquipment={setEquipment}
+        category={category}   onCategory={setCategory}
         muscles={options?.muscles    ?? []}
         equipments={options?.equipment ?? []}
         categories={options?.categories ?? []}
         totalResults={result?.total ?? 0}
       />
 
-      {/* Grid */}
-      {loading && !result ? (
+      {/* Loading state on initial load */}
+      {loading && !result && (
         <div className="flex items-center justify-center h-64 text-pixel-gray">
-          <Loader2 className="w-6 h-6 animate-spin mr-2" />
-          <span className="font-mono text-sm">Loading exercises...</span>
+          <Loader2 className="w-6 h-6 animate-spin mr-2 text-pixel-green" />
+          <span className="font-mono text-sm">Loading exercises…</span>
         </div>
-      ) : result?.exercises.length === 0 ? (
+      )}
+
+      {/* Empty */}
+      {!loading && result?.exercises.length === 0 && (
         <div className="text-center py-16">
           <p className="font-pixel text-xs text-pixel-gray">NO EXERCISES FOUND</p>
-          <p className="text-sm text-pixel-gray mt-2">Try adjusting your filters</p>
+          <p className="text-sm text-pixel-gray mt-2 font-mono">Try adjusting your filters</p>
         </div>
-      ) : (
+      )}
+
+      {/* Grid */}
+      {result && result.exercises.length > 0 && (
         <>
-          <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 transition-opacity duration-200 ${loading ? 'opacity-60' : 'opacity-100'}`}>
-            {result?.exercises.map((ex) => (
+          <div
+            className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 transition-opacity duration-200 ${
+              loading ? 'opacity-50 pointer-events-none' : 'opacity-100'
+            }`}
+          >
+            {result.exercises.map((ex) => (
               <ExerciseCard key={ex.id} exercise={ex} />
             ))}
           </div>
 
           {/* Pagination */}
-          {result && result.pages > 1 && (
+          {result.pages > 1 && (
             <div className="flex items-center justify-center gap-2 pt-4">
               <button
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -124,6 +143,7 @@ export default function ExercisesPage() {
               >
                 ← Prev
               </button>
+
               <div className="flex items-center gap-1">
                 {Array.from({ length: Math.min(result.pages, 7) }, (_, i) => {
                   const p = page <= 4 ? i + 1 : page - 3 + i;
@@ -143,6 +163,7 @@ export default function ExercisesPage() {
                   );
                 })}
               </div>
+
               <button
                 onClick={() => setPage((p) => Math.min(result.pages, p + 1))}
                 disabled={page === result.pages}

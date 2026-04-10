@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   ArrowLeft, Plus, Search, X, GripVertical, Save,
   Dumbbell, Loader2, ChevronUp, ChevronDown,
@@ -181,9 +180,10 @@ export default function NewWorkoutPage() {
                       : 'hover:bg-pixel-green/5 hover:border-l-2 hover:border-l-pixel-green'
                     }`}
                 >
-                  {ex.images[0] && (
-                    <div className="relative w-10 h-10 shrink-0 border border-pixel-border overflow-hidden">
-                      <Image src={ex.images[0]} alt="" fill className="object-cover object-top" unoptimized />
+                  {ex.gifUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <div className="w-10 h-10 shrink-0 border border-pixel-border overflow-hidden bg-pixel-dark flex items-center justify-center">
+                      <img src={ex.gifUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
                     </div>
                   )}
                   <div className="flex-1 min-w-0">

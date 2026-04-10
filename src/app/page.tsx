@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { prisma }   from '@/lib/db';
 import { getAllExercises } from '@/lib/exercises';
-import { formatRelative, formatDuration, categoryIcon } from '@/lib/utils';
+import { formatRelative, formatDuration } from '@/lib/utils';
 
 async function getDashboardData() {
   try {
@@ -303,11 +303,11 @@ export default async function DashboardPage() {
               <div className="section-header-line" />
             </div>
             {[
-              { href: '/exercises?category=strength',  label: '💪 Strength'   },
-              { href: '/exercises?category=cardio',    label: '🏃 Cardio'     },
-              { href: '/exercises?muscle=chest',       label: '🎯 Chest'      },
-              { href: '/exercises?muscle=biceps',      label: '💙 Biceps'     },
-              { href: '/exercises?level=beginner',     label: '⭐ Beginner'   },
+              { href: '/exercises?category=chest',        label: '🎯 Chest'       },
+              { href: '/exercises?category=back',         label: '💚 Back'        },
+              { href: '/exercises?category=upper+arms',   label: '💪 Arms'        },
+              { href: '/exercises?category=lower+legs',   label: '🦵 Legs'        },
+              { href: '/exercises?equipment=body+weight', label: '🏠 Bodyweight'  },
             ].map(({ href, label }) => (
               <Link
                 key={href}

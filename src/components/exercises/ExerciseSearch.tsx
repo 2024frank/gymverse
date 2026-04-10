@@ -4,29 +4,26 @@ import { Search, X, SlidersHorizontal, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
-interface FilterOption { value: string; label: string; }
-
 interface ExerciseSearchProps {
-  search: string;
-  onSearch: (v: string) => void;
-  muscle: string;
-  onMuscle: (v: string) => void;
-  equipment: string;
-  onEquipment: (v: string) => void;
-  category: string;
-  onCategory: (v: string) => void;
-  level: string;
-  onLevel: (v: string) => void;
-  muscles:    string[];
-  equipments: string[];
-  categories: string[];
+  search:       string;
+  onSearch:     (v: string) => void;
+  muscle:       string;
+  onMuscle:     (v: string) => void;
+  equipment:    string;
+  onEquipment:  (v: string) => void;
+  category:     string;
+  onCategory:   (v: string) => void;
+  muscles:      string[];
+  equipments:   string[];
+  categories:   string[];
   totalResults: number;
 }
 
 function FilterSelect({
   label, value, onChange, options,
 }: {
-  label: string; value: string; onChange: (v: string) => void; options: FilterOption[];
+  label: string; value: string; onChange: (v: string) => void;
+  options: { value: string; label: string }[];
 }) {
   return (
     <div className="relative">
@@ -34,7 +31,7 @@ function FilterSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          'pixel-input pr-8 appearance-none cursor-pointer text-xs',
+          'pixel-input pr-8 appearance-none cursor-pointer text-xs capitalize',
           value && 'border-pixel-green text-pixel-green',
         )}
       >
@@ -53,18 +50,19 @@ export default function ExerciseSearch({
   muscle, onMuscle,
   equipment, onEquipment,
   category, onCategory,
-  level, onLevel,
   muscles, equipments, categories,
   totalResults,
 }: ExerciseSearchProps) {
   const [showFilters, setShowFilters] = useState(false);
 
-  const activeFilters = [muscle, equipment, category, level].filter(Boolean).length;
-  const hasAny = search || activeFilters > 0;
+  const activeFilters = [muscle, equipment, category].filter(Boolean).length;
+  const hasAny        = search || activeFilters > 0;
 
   function clearAll() {
-    onSearch(''); onMuscle(''); onEquipment(''); onCategory(''); onLevel('');
+    onSearch(''); onMuscle(''); onEquipment(''); onCategory('');
   }
+
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
   return (
     <div className="space-y-3">
@@ -76,7 +74,7 @@ export default function ExerciseSearch({
             type="text"
             value={search}
             onChange={(e) => onSearch(e.target.value)}
-            placeholder="Search exercises, muscles..."
+            placeholder="Search exercises, muscles, equipment…"
             className="pixel-input pl-9"
           />
           {search && (
@@ -104,34 +102,24 @@ export default function ExerciseSearch({
 
       {/* Filter dropdowns */}
       {showFilters && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 animate-slide-up">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 animate-slide-up">
+          <FilterSelect
+            label="Body Part"
+            value={category}
+            onChange={onCategory}
+            options={categories.map((c) => ({ value: c, label: cap(c) }))}
+          />
           <FilterSelect
             label="Muscle"
             value={muscle}
             onChange={onMuscle}
-            options={muscles.map((m) => ({ value: m, label: m.charAt(0).toUpperCase() + m.slice(1) }))}
+            options={muscles.map((m) => ({ value: m, label: cap(m) }))}
           />
           <FilterSelect
             label="Equipment"
             value={equipment}
             onChange={onEquipment}
-            options={equipments.map((e) => ({ value: e, label: e.charAt(0).toUpperCase() + e.slice(1) }))}
-          />
-          <FilterSelect
-            label="Category"
-            value={category}
-            onChange={onCategory}
-            options={categories.map((c) => ({ value: c, label: c.charAt(0).toUpperCase() + c.slice(1) }))}
-          />
-          <FilterSelect
-            label="Level"
-            value={level}
-            onChange={onLevel}
-            options={[
-              { value: 'beginner',     label: 'Beginner'     },
-              { value: 'intermediate', label: 'Intermediate' },
-              { value: 'expert',       label: 'Expert'       },
-            ]}
+            options={equipments.map((e) => ({ value: e, label: cap(e) }))}
           />
         </div>
       )}
@@ -140,9 +128,13 @@ export default function ExerciseSearch({
       <div className="flex items-center justify-between">
         <span className="text-xs text-pixel-gray font-mono">
           <span className="text-pixel-green font-bold">{totalResults}</span> exercises found
+          {totalResults > 0 && <span className="ml-1 text-pixel-muted">· all with GIFs</span>}
         </span>
         {hasAny && (
-          <button onClick={clearAll} className="text-xs text-pixel-gray hover:text-pixel-red font-mono flex items-center gap-1 transition-colors">
+          <button
+            onClick={clearAll}
+            className="text-xs text-pixel-gray hover:text-pixel-red font-mono flex items-center gap-1 transition-colors"
+          >
             <X className="w-3 h-3" /> Clear all
           </button>
         )}
