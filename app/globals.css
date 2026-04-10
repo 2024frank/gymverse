@@ -1,26 +1,160 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --hud-bg: #07101d;
+  --hud-bg-soft: #101f36;
+  --panel: rgba(14, 24, 41, 0.92);
+  --panel-strong: #172844;
+  --ink: #f4f0df;
+  --muted: #8fa3c7;
+  --line: #2a4469;
+  --line-bright: #8bc8ff;
+  --accent: #f75d31;
+  --accent-2: #ffd447;
+  --success: #6df2a9;
+  --warning: #ff8b5e;
+  --shadow: rgba(0, 0, 0, 0.45);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-oxanium);
+  --font-display: var(--font-press-start);
+  --color-hud-bg: var(--hud-bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-bright: var(--line-bright);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-success: var(--success);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-oxanium), sans-serif;
+  background:
+    radial-gradient(circle at top, rgba(247, 93, 49, 0.16), transparent 30%),
+    radial-gradient(circle at 20% 20%, rgba(139, 200, 255, 0.12), transparent 25%),
+    linear-gradient(180deg, #0a1322 0%, #07101d 48%, #050c17 100%);
+  color: var(--ink);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.35;
+  z-index: -1;
+}
+
+::selection {
+  background: rgba(247, 93, 49, 0.32);
+  color: var(--ink);
+}
+
+a,
+button,
+input,
+select {
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+button {
+  cursor: pointer;
+}
+
+.pixel-heading {
+  font-family: var(--font-press-start), monospace;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+}
+
+.retro-panel {
+  position: relative;
+  border: 3px solid var(--line);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 38%),
+    var(--panel);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    10px 10px 0 var(--shadow);
+}
+
+.retro-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(255, 212, 71, 0.08), transparent 28%),
+    linear-gradient(315deg, rgba(139, 200, 255, 0.06), transparent 24%);
+}
+
+.retro-button {
+  border: 3px solid var(--line-bright);
+  background: linear-gradient(180deg, #1f446f 0%, #173558 100%);
+  color: var(--ink);
+  box-shadow: 0 5px 0 #0a1627;
+}
+
+.retro-button:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 2px 7px 0 #0a1627;
+}
+
+.retro-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 2px 0 #0a1627;
+}
+
+.retro-button.secondary {
+  border-color: var(--line);
+  background: linear-gradient(180deg, #14253f 0%, #101d31 100%);
+}
+
+.retro-button.alert {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, #8f2f1d 0%, #6f1f13 100%);
+}
+
+.retro-input,
+.retro-select {
+  width: 100%;
+  border: 3px solid var(--line);
+  background: rgba(7, 16, 29, 0.85);
+  color: var(--ink);
+  outline: none;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.2);
+}
+
+.retro-input:focus,
+.retro-select:focus {
+  border-color: var(--line-bright);
+  box-shadow: 0 0 0 4px rgba(139, 200, 255, 0.14);
+}
+
+.retro-chip {
+  border: 2px solid rgba(139, 200, 255, 0.22);
+  background: rgba(9, 17, 30, 0.72);
+  color: var(--ink);
+}
+
+.scan-text {
+  color: var(--muted);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
