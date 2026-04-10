@@ -8,6 +8,7 @@ import {
   Trophy, Clock, Zap, Loader2, X, RotateCcw,
 } from 'lucide-react';
 import { formatDuration, oneRepMax } from '@/lib/utils';
+import { useToast } from '@/components/ui/Toast';
 import type { WorkoutSession, SessionSet, WorkoutExercise } from '@/types';
 
 interface LocalSet extends SessionSet {
@@ -23,6 +24,7 @@ export default function SessionPage({ params }: { params: { id: string } }) {
   const [session,      setSession]      = useState<WorkoutSession | null>(null);
   const [exercises,    setExercises]    = useState<WorkoutExercise[]>([]);
   const [sets,         setSets]         = useState<LocalSet[]>([]);
+  const { toast } = useToast();
   const [loading,      setLoading]      = useState(true);
   const [starting,     setStarting]     = useState(false);
   const [currentExIdx, setCurrentExIdx] = useState(0);
@@ -117,11 +119,12 @@ export default function SessionPage({ params }: { params: { id: string } }) {
       prev.map((s) => s.id === setId ? { ...s, ...updated, localReps: s.localReps, localWeight: s.localWeight, completed: true } : s),
     );
 
-    // Check for new PR
+    // Feedback + PR check
+    toast('Set logged!', 'success');
     if (reps && weight) {
       const orm = oneRepMax(weight, reps);
-      // Simple client-side PR notification
-      setPrs((p) => [...p, `${local.exerciseName}: ${weight}kg × ${reps} reps (${orm}kg 1RM)`]);
+      setPrs((p) => [...p, `${local.exerciseName}: ${weight}kg × ${reps} (${orm}kg 1RM)`]);
+      toast(`🏆 Possible PR! ${local.exerciseName} ${orm}kg 1RM`, 'pr');
     }
 
     startRest();
@@ -142,6 +145,7 @@ export default function SessionPage({ params }: { params: { id: string } }) {
     setFinishing(true);
     setTimerActive(false);
     skipRest();
+    toast(allComplete ? '🏆 Session complete! Great work!' : 'Session saved', allComplete ? 'pr' : 'info');
 
     await fetch(`/api/sessions/${session.id}`, {
       method: 'PATCH',

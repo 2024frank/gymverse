@@ -4,11 +4,13 @@ import { useState, useEffect } from 'react';
 import { Plus, Check, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import Modal from '@/components/ui/Modal';
+import { useToast } from '@/components/ui/Toast';
 import type { Exercise, Workout } from '@/types';
 
 interface Props { exercise: Exercise; }
 
 export default function AddToWorkoutButton({ exercise }: Props) {
+  const { toast } = useToast();
   const [open,     setOpen]     = useState(false);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [loading,  setLoading]  = useState(false);
@@ -16,13 +18,22 @@ export default function AddToWorkoutButton({ exercise }: Props) {
 
   async function loadWorkouts() {
     setLoading(true);
-    const res = await fetch('/api/workouts');
+    const res  = await fetch('/api/workouts');
     const data = await res.json();
     setWorkouts(Array.isArray(data) ? data : []);
     setLoading(false);
   }
 
+  // Pre-mark workouts that already contain this exercise
+  useEffect(() => {
+    if (!open) return;
+    // checked inside workouts after load
+  }, [open]);
+
   async function addToWorkout(workout: Workout) {
+    const alreadyIn = workout.exercises.some((e) => e.exerciseId === exercise.id);
+    if (alreadyIn) return;
+
     const updatedExercises = [
       ...workout.exercises,
       {
@@ -45,6 +56,7 @@ export default function AddToWorkoutButton({ exercise }: Props) {
     });
 
     setAdded((prev) => [...prev, workout.id]);
+    toast(`Added to "${workout.name}"`, 'success');
   }
 
   return (
@@ -59,12 +71,12 @@ export default function AddToWorkoutButton({ exercise }: Props) {
 
       <Modal open={open} onClose={() => setOpen(false)} title="Add to Workout" size="sm">
         <div className="space-y-3">
-          <p className="text-xs text-pixel-gray font-mono">
-            Adding: <span className="text-pixel-white">{exercise.name}</span>
+          <p className="text-xs text-pixel-gray font-mono capitalize">
+            <span className="text-pixel-white">{exercise.name}</span>
           </p>
 
           {loading ? (
-            <div className="text-center py-4 text-pixel-gray text-sm font-mono">Loading...</div>
+            <div className="text-center py-4 text-pixel-gray text-sm font-mono">Loading…</div>
           ) : workouts.length === 0 ? (
             <div className="text-center py-4 space-y-3">
               <p className="text-pixel-gray text-sm font-mono">No workouts yet.</p>
@@ -78,23 +90,25 @@ export default function AddToWorkoutButton({ exercise }: Props) {
             </div>
           ) : (
             <div className="space-y-2 max-h-64 overflow-y-auto">
-              {workouts.map((w) => (
-                <button
-                  key={w.id}
-                  onClick={() => addToWorkout(w)}
-                  disabled={added.includes(w.id) || w.exercises.some((e) => e.exerciseId === exercise.id)}
-                  className="w-full flex items-center justify-between p-3 border-2 border-pixel-border
-                             hover:border-pixel-green hover:bg-pixel-green/5 transition-all text-left
-                             disabled:opacity-50 disabled:cursor-default disabled:hover:border-pixel-border disabled:hover:bg-transparent"
-                >
-                  <span className="font-mono text-sm text-pixel-white">{w.name}</span>
-                  {added.includes(w.id) || w.exercises.some((e) => e.exerciseId === exercise.id) ? (
-                    <Check className="w-4 h-4 text-pixel-green" />
-                  ) : (
-                    <ChevronRight className="w-4 h-4 text-pixel-gray" />
-                  )}
-                </button>
-              ))}
+              {workouts.map((w) => {
+                const already = added.includes(w.id) || w.exercises.some((e) => e.exerciseId === exercise.id);
+                return (
+                  <button
+                    key={w.id}
+                    onClick={() => addToWorkout(w)}
+                    disabled={already}
+                    className="w-full flex items-center justify-between p-3 border-2 border-pixel-border
+                               hover:border-pixel-green hover:bg-pixel-green/5 transition-all text-left
+                               disabled:opacity-50 disabled:cursor-default disabled:hover:border-pixel-border disabled:hover:bg-transparent"
+                  >
+                    <span className="font-mono text-sm text-pixel-white">{w.name}</span>
+                    {already
+                      ? <Check      className="w-4 h-4 text-pixel-green" />
+                      : <ChevronRight className="w-4 h-4 text-pixel-gray" />
+                    }
+                  </button>
+                );
+              })}
             </div>
           )}
 

@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Plus, ClipboardList, Loader2, Sword } from 'lucide-react';
+import { Plus, ClipboardList, Sword } from 'lucide-react';
 import WorkoutCard from '@/components/workouts/WorkoutCard';
+import { WorkoutCardSkeleton } from '@/components/ui/Skeleton';
 import type { Workout } from '@/types';
 
 export default function WorkoutsPage() {
@@ -29,14 +30,13 @@ export default function WorkoutsPage() {
         </div>
         <Link href="/workouts/new" className="btn-green btn-sm shrink-0">
           <Plus className="w-3.5 h-3.5" />
-          New Loadout
+          New
         </Link>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-48 text-pixel-gray">
-          <Loader2 className="w-5 h-5 animate-spin mr-2" />
-          <span className="font-mono text-sm">Loading loadouts...</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, i) => <WorkoutCardSkeleton key={i} />)}
         </div>
       ) : workouts.length === 0 ? (
         <div className="text-center py-20 space-y-4">
